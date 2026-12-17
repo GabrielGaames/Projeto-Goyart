@@ -6,14 +6,15 @@ const cfg=window.GOYART_CONFIG||{}, base=String(cfg.supabaseUrl||'').replace(/\/
 const online=base.startsWith('https://')&&!!key;
 const localPreview=location.protocol==='file:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 const emptyState=()=>({categories:defaults.map((name,i)=>({id:'local-'+i,name})),products:[],settings:{whatsapp:''}});
-let data=emptyState(), selected='all', session=null, isAdmin=false, loading=false;
+let data=emptyState(), selected='all', session=null, isAdmin=false, loading=false, visibleLimit=24;
+let featuredSignature='';
 const localKey='goyart_catalog_v1';
 const collator=new Intl.Collator('pt-BR',{sensitivity:'base'});
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function node(tag,cls,content){const e=document.createElement(tag);if(cls)e.className=cls;if(content!==undefined)e.textContent=content;return e;}
 function status(msg='',err=false){$('adminStatus').textContent=msg;$('adminStatus').classList.toggle('error',err);}
 function safeImage(url){try{const u=new URL(url);return u.protocol==='https:'||(!online&&/^data:image\/(png|jpeg|webp);base64,/.test(url));}catch{return false}}
-function photo(p,cls='photo'){if(p.image_url&&safeImage(p.image_url)){const im=node('img',cls);im.src=p.image_url;im.alt=p.name;im.loading='lazy';im.onerror=()=>im.replaceWith(node('div',cls+' noPhoto',cls==='catThumb'?'✧':'Foto indisponível'));return im}return node('div','photo noPhoto','Foto ainda não cadastrada')}
+function photo(p,cls='photo'){if(p.image_url&&safeImage(p.image_url)){const im=node('img',cls);im.src=p.image_url;im.alt=p.name;im.loading='lazy';im.onerror=()=>im.replaceWith(node('div',cls+' noPhoto',cls==='catThumb'?'✧':'Foto indisponível'));return im}return node('div',cls+' noPhoto','Foto ainda não cadastrada')}
 async function request(path,options={},auth=false){
  const headers={apikey:key,...(options.headers||{})};
  if(auth){if(!session?.access_token)throw Error('Entre novamente.');headers.Authorization='Bearer '+session.access_token;}
@@ -35,19 +36,70 @@ function saveLocal(){localStorage.setItem(localKey,JSON.stringify(data))}
 function categoryName(id){return data.categories.find(c=>c.id===id)?.name||'Sem categoria'}
 function linkFor(p){const number=data.settings.whatsapp?.replace(/\D/g,'');return number?'https://wa.me/'+number+'?text='+encodeURIComponent(p?'Olá! Gostaria de solicitar um orçamento do modelo '+p.name+' da GOYART.':'Olá! Gostaria de informações sobre a GOYART.'):null}
 function contact(p){const url=linkFor(p);if(url)window.open(url,'_blank','noopener,noreferrer');}
-function render(){
- if(selected!=='all'&&!data.categories.some(c=>c.id===selected))selected='all';
- const cats=$('categories');cats.replaceChildren();for(const c of [{id:'all',name:'Todos'},...data.categories]){
-  const b=node('button','category');b.type='button';b.setAttribute('aria-pressed',String(selected===c.id));const cover=data.products.find(p=>p.published&&(c.id==='all'||p.category_id===c.id)&&safeImage(p.image_url));if(cover)b.append(photo(cover,'catThumb'));else b.append(node('span','catIcon',c.id==='all'?'▦':icons[c.name]||'✧'));b.append(node('span','',c.name));b.onclick=()=>{selected=c.id;render()};cats.append(b);
+function renderFeatured(published){
+ const eligible=published.filter(p=>safeImage(p.image_url));
+ const pick=[], seen=new Set();
+ const preferred=['geek e games','suportes gamer','pokemon','decoracao','cozinha','chaveiros'];
+ for(const name of preferred){
+   const p=eligible.find(p=>norm(categoryName(p.category_id))===name&&!seen.has(p.id));
+   if(p){pick.push(p);seen.add(p.id);}
+   if(pick.length===3)break;
  }
- const q=norm($('search').value);const matches=data.products.filter(p=>p.published&&(selected==='all'||p.category_id===selected)&&norm([p.name,p.description,categoryName(p.category_id),p.material].join(' ')).includes(q));
- $('resultTitle').textContent=selected==='all'?'Todos os modelos':categoryName(selected);$('count').textContent=matches.length+' '+(matches.length===1?'modelo':'modelos');
- const wrap=$('products');wrap.replaceChildren();if(!matches.length&&!loading){const box=node('div','empty');box.style.gridColumn='1/-1';box.append(node('strong','',q?'Nenhum resultado encontrado':'Novos modelos em breve'),node('div','',q?'Experimente outro termo ou categoria.':'Estamos preparando as fotos e os modelos do catálogo.'));wrap.append(box)}
- for(const p of matches){const card=node('button','product');card.type='button';card.append(photo(p));const b=node('div','productBody');b.append(node('span','tag',categoryName(p.category_id)),node('h3','',p.name),node('p','','Sob encomenda'),node('p','',p.material||'Consulte o material'));card.append(b);card.onclick=()=>showDetail(p);wrap.append(card)}
- $('contact').hidden=!linkFor();$('contact').onclick=()=>contact();
+ for(const p of eligible){if(pick.length===3)break;if(!seen.has(p.id)){pick.push(p);seen.add(p.id);}}
+ const signature=JSON.stringify(pick.map(p=>[p.id,p.image_url,p.name]));
+ if(signature===featuredSignature)return;
+ featuredSignature=signature;
+ const section=$('heroShowcase');section.replaceChildren();section.hidden=!pick.length;
+ section.closest('.hero').classList.toggle('hasShowcase',!!pick.length);
+ for(const [i,p] of pick.entries()){
+   const card=node('button','featureCard feature-'+i);card.type='button';card.setAttribute('aria-label','Ver '+p.name);
+   const im=photo(p,'featurePhoto');if(im.tagName==='IMG'){im.loading='eager';if(i===0)im.fetchPriority='high';}
+   card.append(im);const info=node('div','featureInfo');info.append(node('span','featureCategory',categoryName(p.category_id)),node('strong','',p.name));card.append(info);
+   card.onclick=()=>showDetail(p);section.append(card);
+ }
+}
+function render(){
+ const published=data.products.filter(p=>p.published);
+ const counts=new Map();for(const p of published)counts.set(p.category_id,(counts.get(p.category_id)||0)+1);
+ const categories=data.categories.filter(c=>counts.has(c.id)).sort((a,b)=>collator.compare(a.name,b.name));
+ if(selected!=='all'&&!categories.some(c=>c.id===selected))selected='all';
+ renderFeatured(published);
+ const cats=$('categories');cats.replaceChildren();
+ for(const c of [{id:'all',name:'Todos os modelos'},...categories]){
+  const b=node('button','category');b.type='button';b.setAttribute('aria-pressed',String(selected===c.id));
+  const cover=published.find(p=>p.category_id===c.id&&safeImage(p.image_url));
+  if(cover)b.append(photo(cover,'catThumb'));else b.append(node('span','catIcon',c.id==='all'?'▦':icons[c.name]||'✧'));
+  b.append(node('span','categoryName',c.name),node('span','categoryCount',String(c.id==='all'?published.length:counts.get(c.id)||0)));
+  b.onclick=()=>{selected=c.id;visibleLimit=24;render()};cats.append(b);
+ }
+ const q=norm($('search').value.trim());
+ const matches=published.filter(p=>(selected==='all'||p.category_id===selected)&&norm([p.name,p.description,categoryName(p.category_id),p.material].join(' ')).includes(q));
+ const sort=$('sortProducts').value;if(sort==='az'||sort==='za')matches.sort((a,b)=>collator.compare(a.name,b.name)*(sort==='az'?1:-1));
+ $('clearFilter').hidden=selected==='all'&&!q;
+ $('resultTitle').textContent=selected==='all'?'Todos os modelos':categoryName(selected);
+ $('count').textContent=matches.length+' '+(matches.length===1?'modelo encontrado':'modelos encontrados');
+ const wrap=$('products');wrap.replaceChildren();
+ if(!matches.length&&!loading){const box=node('div','empty');box.append(node('strong','',q?'Nenhum resultado encontrado':'Novos modelos em breve'),node('p','',q?'Experimente outro termo ou escolha outra categoria.':'Estamos preparando as fotos e os modelos do catálogo.'));if(q||selected!=='all'){const reset=node('button','ghost','Limpar filtros');reset.onclick=resetFilters;box.append(reset)}wrap.append(box)}
+ for(const p of matches.slice(0,visibleLimit)){
+  const card=node('button','product');card.type='button';card.setAttribute('aria-label','Ver detalhes de '+p.name);
+  const media=node('div','productMedia');media.append(photo(p));card.append(media);
+  const b=node('div','productBody');b.append(node('span','tag',categoryName(p.category_id)),node('h3','',p.name));
+  const bottom=node('div','productBottom');bottom.append(node('span','productNote','Sob encomenda'),node('span','viewModel','Ver modelo ↗'));b.append(bottom);card.append(b);card.onclick=()=>showDetail(p);wrap.append(card);
+ }
+ const shown=Math.min(visibleLimit,matches.length);$('moreWrap').hidden=matches.length<=visibleLimit;
+ $('shownCount').textContent='Exibindo '+shown+' de '+matches.length+' modelos';
+ for(const id of ['contact','navContact']){$(id).hidden=!linkFor();$(id).onclick=()=>contact();}
  if(isAdmin)renderAdmin();
 }
-function showDetail(p){$('detailTitle').textContent=p.name;const d=$('detailBody');d.replaceChildren(photo(p,'photo detailPhoto'));d.append(node('div','detailInfo',[categoryName(p.category_id),'Sob encomenda',p.material?'Material: '+p.material:'',p.size?'Tamanho: '+p.size:'',p.description].filter(Boolean).join('\n')));const b=node('button','primary',linkFor(p)?'Solicitar orçamento pelo WhatsApp':'Contato ainda não configurado');b.disabled=!linkFor(p);b.onclick=()=>contact(p);d.append(b);$('detail').showModal()}
+function resetFilters(){selected='all';$('search').value='';visibleLimit=24;render();}
+function showDetail(p){
+ $('detailTitle').textContent=p.name;const d=$('detailBody');d.replaceChildren();
+ const layout=node('div','detailLayout'),media=node('div','detailMedia'),info=node('div','detailProductInfo');
+ media.append(photo(p,'photo detailPhoto'));info.append(node('span','tag',categoryName(p.category_id)),node('h3','detailProductTitle',p.name),node('span','detailAvailability','Feito sob encomenda'));
+ if(p.material||p.size){const specs=node('dl','specs');if(p.material)specs.append(node('dt','','Material'),node('dd','',p.material));if(p.size)specs.append(node('dt','','Tamanho'),node('dd','',p.size));info.append(specs);}
+ if(p.description)info.append(node('p','detailDescription',p.description));
+ const b=node('button','primary detailAction',linkFor(p)?'Solicitar orçamento pelo WhatsApp ↗':'Contato ainda não configurado');b.disabled=!linkFor(p);b.onclick=()=>contact(p);info.append(b);layout.append(media,info);d.append(layout);$('detail').showModal();
+}
 async function checkAdmin(){try{const rows=await request('/rest/v1/catalog_admins?select=user_id',{},true);return Array.isArray(rows)&&rows.length>0}catch{return false}}
 function showAdmin(){
  $('adminMode').textContent=online?'Área restrita. Entre com a conta autorizada no Supabase.':'Modo de prévia local: os dados são guardados apenas neste navegador e não ficam disponíveis para outros visitantes. Configure o Supabase antes de publicar.';
@@ -71,7 +123,7 @@ async function renameCategory(c){const name=prompt('Novo nome da categoria:',c.n
 async function removeCategory(c){if(data.products.some(p=>p.category_id===c.id)){status('Mova ou exclua os modelos desta categoria antes.',true);return}if(!confirm('Excluir categoria '+c.name+'?'))return;await operate(async()=>{if(online)await request('/rest/v1/categories?id=eq.'+encodeURIComponent(c.id),{method:'DELETE'},true);else{data.categories=data.categories.filter(x=>x.id!==c.id);saveLocal()}},'Categoria excluída.')}
 $('adminOpen').onclick=()=>{if(!online&&!localPreview)return;if(!online)isAdmin=true;showAdmin();$('admin').showModal()};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).close());
-$('search').oninput=render;$('adminSearch').oninput=renderAdmin;$('newProduct').onclick=()=>edit();$('cancelProduct').onclick=()=>$('productForm').hidden=true;
+$('search').oninput=()=>{visibleLimit=24;render();};$('sortProducts').onchange=()=>{visibleLimit=24;render();};$('clearFilter').onclick=resetFilters;$('loadMore').onclick=()=>{visibleLimit+=24;render();};$('adminSearch').oninput=renderAdmin;$('newProduct').onclick=()=>edit();$('cancelProduct').onclick=()=>$('productForm').hidden=true;
 $('loginForm').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget;status('Entrando…');try{session=await request('/auth/v1/token?grant_type=password',json('POST',{email:f.elements.email.value,password:f.elements.password.value}));isAdmin=await checkAdmin();if(!isAdmin){session=null;throw Error('Esta conta não possui autorização administrativa.')}sessionStorage.setItem('goyart_session',JSON.stringify(session));f.reset();await load();showAdmin();status('Bem-vindo!')}catch(err){status(err.message,true)}};
 $('logout').onclick=async()=>{try{await request('/auth/v1/logout',{method:'POST'},true)}catch{}session=null;isAdmin=false;sessionStorage.removeItem('goyart_session');await load();showAdmin();status('Você saiu.')};
 $('productForm').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,old=data.products.find(p=>p.id===f.elements.id.value);const values={};for(const k of ['name','category_id','material','size','description'])values[k]=f.elements[k].value.trim();values.published=f.elements.published.checked;values.image_url=old?.image_url||'';const file=f.elements.photo.files[0];const btn=f.querySelector('[type=submit]');btn.disabled=true;await operate(async()=>{if(!values.name||!values.category_id)throw Error('Preencha nome e categoria.');if(file)values.image_url=await upload(file);if(online){await request('/rest/v1/products'+(old?'?id=eq.'+encodeURIComponent(old.id):''),json(old?'PATCH':'POST',values),true)}else{if(old)Object.assign(old,values);else data.products.unshift({...values,id:crypto.randomUUID()});saveLocal()}f.hidden=true;},'Modelo salvo.');btn.disabled=false};

@@ -1,8 +1,49 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Catálogo GOYART de modelos para impressão 3D sob encomenda."><title>GOYART — Catálogo 3D</title><link rel="stylesheet" href="style.css"><script src="config.js" defer></script><script src="app.js" defer></script><script src="import.js" defer></script></head><body>
-<header class="header"><div class="shell nav"><a href="#inicio" class="brand" aria-label="GOYART, início"><img class="brandLogo" src="assets/logo.png" alt="GOYART — Impressão 3D"></a><nav><a href="#catalogo">Catálogo</a><a href="https://www.instagram.com/goyart_3d/" target="_blank" rel="noopener noreferrer">Instagram</a><button id="adminOpen" class="ghost">Área administrativa</button></nav></div></header>
-<main class="shell" id="inicio"><section class="hero"><div><span class="eyebrow">IMPRESSÃO 3D SOB ENCOMENDA</span><h1>Encontre seu<br><em>próximo modelo.</em></h1><p>Colecionáveis, peças personalizadas e utilidades. Escolha um modelo e solicite um orçamento.</p><a class="primary" href="#catalogo">Explorar catálogo</a></div><div class="heroVisual"><img src="assets/logo.png" alt="Logotipo GOYART" class="heroLogo"></div></section>
-<section id="catalogo"><div class="sectionHead"><div><h2>Explore por categoria</h2><p>Selecione os modelos que mais combinam com você.</p></div><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Buscar modelo..." aria-label="Buscar modelo"></label></div><div id="categories" class="categories" aria-label="Categorias"></div><div class="sectionHead results"><h2 id="resultTitle">Todos os modelos</h2><span id="count"></span></div><div id="catalogStatus" role="status"></div><div id="products" class="products"></div></section></main>
-<footer class="shell footer"><span class="brandText">GOYART</span><span>Produção sob encomenda • Consulte disponibilidade</span><a href="https://www.instagram.com/goyart_3d/" target="_blank" rel="noopener noreferrer">@goyart_3d</a><button id="contact" class="ghost" hidden>WhatsApp</button></footer>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Catálogo GOYART de modelos para impressão 3D sob encomenda."><title>GOYART — Catálogo 3D</title><meta name="theme-color" content="#191619"><link rel="icon" href="assets/logo.png"><link rel="stylesheet" href="style.css?v=3"><script src="config.js" defer></script><script src="app.js?v=3" defer></script><script src="import.js" defer></script></head><body>
+<header class="header">
+  <div class="shell nav">
+    <a href="#inicio" class="brand" aria-label="GOYART, início">
+      <img class="brandLogo" src="assets/logo.png" alt="">
+      <span class="wordmark">GOYART<span>IMPRESSÃO 3D</span></span>
+    </a>
+    <nav aria-label="Navegação principal">
+      <a class="navCatalog" href="#catalogo">Catálogo</a>
+      <a href="https://www.instagram.com/goyart_3d/" target="_blank" rel="noopener noreferrer">Instagram ↗</a>
+      <button id="navContact" class="navContact" type="button" hidden>WhatsApp ↗</button>
+    </nav>
+  </div>
+</header>
+<main class="shell" id="inicio">
+  <section class="hero">
+    <div class="heroCopy">
+      <span class="eyebrow">IMPRESSÃO 3D SOB ENCOMENDA</span>
+      <h1>Detalhes que fazem<br class="desktopBreak"> <em>a diferença.</em></h1>
+      <p>Colecionáveis, acessórios gamer e utilidades criados em 3D. Encontre seu modelo e solicite um orçamento.</p>
+      <a class="primary heroAction" href="#catalogo">Explorar catálogo <span aria-hidden="true">↓</span></a>
+    </div>
+    <div class="heroShowcase" id="heroShowcase" aria-label="Modelos em destaque" hidden></div>
+  </section>
+  <section id="catalogo" class="catalog">
+    <div class="catalogIntro">
+      <div><h2>Explore o catálogo</h2><p>Encontre as peças que combinam com você.</p></div>
+      <label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Buscar modelo ou categoria" aria-label="Buscar modelo ou categoria"></label>
+    </div>
+    <div class="catalogLayout">
+      <aside class="filters">
+        <div class="filterHeading"><h3>Categorias</h3><button type="button" id="clearFilter" class="textButton" hidden>Limpar</button></div>
+        <div id="categories" class="categories" aria-label="Categorias"></div>
+      </aside>
+      <div class="catalogContent">
+        <div class="sectionHead results"><div><h2 id="resultTitle">Todos os modelos</h2><span id="count"></span></div>
+          <label class="sortLabel">Ordenar por <select id="sortProducts" aria-label="Ordenar os produtos"><option value="recent">Mais recentes</option><option value="az">Nome A–Z</option><option value="za">Nome Z–A</option></select></label>
+        </div>
+        <div id="catalogStatus" role="status"></div>
+        <div id="products" class="products"></div>
+        <div class="moreWrap" id="moreWrap" hidden><p id="shownCount"></p><button type="button" id="loadMore" class="ghost">Ver mais modelos <span aria-hidden="true">↓</span></button></div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="footer"><div class="shell footerInner"><div class="footerBrand"><span class="brandText">GOYART</span><span>Impressão 3D sob encomenda</span></div><div class="footerLinks"><a href="https://www.instagram.com/goyart_3d/" target="_blank" rel="noopener noreferrer">Instagram ↗</a><button id="contact" class="ghost" hidden>WhatsApp ↗</button><button id="adminOpen" type="button" class="textButton">Área administrativa</button></div></div></footer>
 <dialog id="detail"><div class="dialogHead"><h2 id="detailTitle">Modelo</h2><button class="close" data-close="detail" aria-label="Fechar">×</button></div><div id="detailBody"></div></dialog>
 <dialog id="admin" class="adminDialog"><div class="dialogHead"><h2>Gerenciar catálogo</h2><button class="close" data-close="admin" aria-label="Fechar">×</button></div><p id="adminMode" class="notice"></p><form id="loginForm" hidden><label>E-mail<input name="email" type="email" autocomplete="username" required></label><label>Senha<input name="password" type="password" autocomplete="current-password" required></label><button class="primary" type="submit">Entrar</button></form><div id="adminPanel" hidden><div class="adminTop"><button id="newProduct" class="primary">+ Novo modelo</button><button id="logout" class="ghost">Sair</button></div><form id="productForm" hidden><h3 id="formTitle">Novo modelo</h3><input name="id" type="hidden"><div class="fields"><label>Nome<input name="name" maxlength="100" required></label><label>Categoria<select name="category_id" required></select></label><label>Material<input name="material" placeholder="PLA, PETG..." maxlength="100"></label><label>Tamanho<input name="size" placeholder="Ex.: 15 cm" maxlength="100"></label></div><label>Descrição<textarea name="description" rows="3" maxlength="1200"></textarea></label><label>Foto do modelo<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label><p class="hint">JPG, PNG ou WebP de até 5 MB. Use fotos que você tem autorização para divulgar.</p><label class="check"><input name="published" type="checkbox" checked> Exibir no catálogo</label><div class="actions"><button class="primary" type="submit">Salvar modelo</button><button type="button" id="cancelProduct" class="ghost">Cancelar</button></div></form><details id="importPanel" class="importPanel"><summary>Importar catálogo em lote</summary>
 <p class="hint">Selecione a pasta <strong>catalogo-importacao</strong> extraída do pacote. Revise os modelos e importe apenas aqueles que você tem autorização para divulgar. As fotos enviadas ao armazenamento Supabase ficam acessíveis por URL pública, mesmo quando o modelo está oculto.</p>
